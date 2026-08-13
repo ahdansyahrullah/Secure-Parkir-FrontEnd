@@ -1,0 +1,1708 @@
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Printer,
+  Search,
+} from "lucide-react";
+
+import Sidebar from "../../components/layout/Sidebar";
+import Navbar from "../../components/layout/Navbar";
+
+
+type RekapItem = {
+  qty: number;
+  transaksi: number;
+};
+
+
+type RekapKendaraanData = {
+  id: number;
+  tanggal: string;
+  lokasi: string;
+
+  motor: RekapItem;
+  mobil: RekapItem;
+  valet: RekapItem;
+  free: RekapItem;
+
+  tamuInapMotor: RekapItem;
+  tamuInapMobil: RekapItem;
+
+  freeMotor: RekapItem;
+  freeMobil: RekapItem;
+
+  flatMotor: RekapItem;
+  flatMobil: RekapItem;
+};
+
+
+const categories = [
+  {
+    key: "motor",
+    label: "Motor",
+  },
+  {
+    key: "mobil",
+    label: "Mobil",
+  },
+  {
+    key: "valet",
+    label: "Valet",
+  },
+  {
+    key: "free",
+    label: "Free",
+  },
+  {
+    key: "tamuInapMotor",
+    label: "Tamu Inap Motor",
+  },
+  {
+    key: "tamuInapMobil",
+    label: "Tamu Inap Mobil",
+  },
+  {
+    key: "freeMotor",
+    label: "Free Motor",
+  },
+  {
+    key: "freeMobil",
+    label: "Free Mobil",
+  },
+  {
+    key: "flatMotor",
+    label: "Flat Motor",
+  },
+  {
+    key: "flatMobil",
+    label: "Flat Mobil",
+  },
+] as const;
+
+
+type CategoryKey =
+  (typeof categories)[number]["key"];
+
+
+const initialData: RekapKendaraanData[] = [
+  {
+    id: 1,
+    tanggal: "2025-06-01",
+    lokasi: "PPS Jakarta",
+
+    motor: {
+      qty: 120,
+      transaksi: 2760000,
+    },
+
+    mobil: {
+      qty: 85,
+      transaksi: 8500000,
+    },
+
+    valet: {
+      qty: 12,
+      transaksi: 300000,
+    },
+
+    free: {
+      qty: 4,
+      transaksi: 0,
+    },
+
+    tamuInapMotor: {
+      qty: 3,
+      transaksi: 90000,
+    },
+
+    tamuInapMobil: {
+      qty: 2,
+      transaksi: 200000,
+    },
+
+    freeMotor: {
+      qty: 2,
+      transaksi: 0,
+    },
+
+    freeMobil: {
+      qty: 1,
+      transaksi: 0,
+    },
+
+    flatMotor: {
+      qty: 5,
+      transaksi: 125000,
+    },
+
+    flatMobil: {
+      qty: 3,
+      transaksi: 300000,
+    },
+  },
+
+  {
+    id: 2,
+    tanggal: "2025-06-02",
+    lokasi: "PPS Jakarta",
+
+    motor: {
+      qty: 98,
+      transaksi: 2254000,
+    },
+
+    mobil: {
+      qty: 72,
+      transaksi: 7200000,
+    },
+
+    valet: {
+      qty: 8,
+      transaksi: 200000,
+    },
+
+    free: {
+      qty: 2,
+      transaksi: 0,
+    },
+
+    tamuInapMotor: {
+      qty: 2,
+      transaksi: 60000,
+    },
+
+    tamuInapMobil: {
+      qty: 1,
+      transaksi: 100000,
+    },
+
+    freeMotor: {
+      qty: 1,
+      transaksi: 0,
+    },
+
+    freeMobil: {
+      qty: 1,
+      transaksi: 0,
+    },
+
+    flatMotor: {
+      qty: 3,
+      transaksi: 75000,
+    },
+
+    flatMobil: {
+      qty: 2,
+      transaksi: 200000,
+    },
+  },
+
+  {
+    id: 3,
+    tanggal: "2025-06-03",
+    lokasi: "PPS Jakarta",
+
+    motor: {
+      qty: 145,
+      transaksi: 3335000,
+    },
+
+    mobil: {
+      qty: 110,
+      transaksi: 11000000,
+    },
+
+    valet: {
+      qty: 15,
+      transaksi: 375000,
+    },
+
+    free: {
+      qty: 5,
+      transaksi: 0,
+    },
+
+    tamuInapMotor: {
+      qty: 4,
+      transaksi: 120000,
+    },
+
+    tamuInapMobil: {
+      qty: 3,
+      transaksi: 300000,
+    },
+
+    freeMotor: {
+      qty: 2,
+      transaksi: 0,
+    },
+
+    freeMobil: {
+      qty: 2,
+      transaksi: 0,
+    },
+
+    flatMotor: {
+      qty: 6,
+      transaksi: 150000,
+    },
+
+    flatMobil: {
+      qty: 4,
+      transaksi: 400000,
+    },
+  },
+];
+
+
+const formatRupiah = (
+  value: number,
+) => {
+  return new Intl.NumberFormat(
+    "id-ID",
+    {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+    },
+  ).format(value);
+};
+
+
+const formatTanggal = (
+  value: string,
+) => {
+  return new Date(
+    `${value}T00:00:00`,
+  ).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+
+export default function RekapKendaraan() {
+  const [data] =
+    useState<RekapKendaraanData[]>(
+      initialData,
+    );
+
+
+  const [tanggalAwal, setTanggalAwal] =
+    useState("2025-06-01");
+
+  const [tanggalAkhir, setTanggalAkhir] =
+    useState("2025-06-09");
+
+  const [lokasi, setLokasi] =
+    useState("Semua Lokasi");
+
+
+  const [
+    appliedTanggalAwal,
+    setAppliedTanggalAwal,
+  ] = useState("2025-06-01");
+
+  const [
+    appliedTanggalAkhir,
+    setAppliedTanggalAkhir,
+  ] = useState("2025-06-09");
+
+  const [
+    appliedLokasi,
+    setAppliedLokasi,
+  ] = useState("Semua Lokasi");
+
+
+  const [search, setSearch] =
+    useState("");
+
+  const [pageSize, setPageSize] =
+    useState(10);
+
+  const [currentPage, setCurrentPage] =
+    useState(1);
+
+
+  const filteredData = useMemo(() => {
+    const keyword = search
+      .trim()
+      .toLowerCase();
+
+    return data.filter((item) => {
+      const sesuaiTanggal =
+        item.tanggal >=
+          appliedTanggalAwal &&
+        item.tanggal <=
+          appliedTanggalAkhir;
+
+
+      const sesuaiLokasi =
+        appliedLokasi ===
+          "Semua Lokasi" ||
+        item.lokasi ===
+          appliedLokasi;
+
+
+      const sesuaiSearch =
+        !keyword ||
+        [
+          item.tanggal,
+          item.lokasi,
+          ...categories.flatMap(
+            (category) => [
+              item[category.key].qty,
+              item[category.key]
+                .transaksi,
+            ],
+          ),
+        ].some((value) =>
+          String(value)
+            .toLowerCase()
+            .includes(keyword),
+        );
+
+
+      return (
+        sesuaiTanggal &&
+        sesuaiLokasi &&
+        sesuaiSearch
+      );
+    });
+  }, [
+    data,
+    search,
+    appliedTanggalAwal,
+    appliedTanggalAkhir,
+    appliedLokasi,
+  ]);
+
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(
+      filteredData.length / pageSize,
+    ),
+  );
+
+
+  const paginatedData = useMemo(() => {
+    const start =
+      (currentPage - 1) *
+      pageSize;
+
+    return filteredData.slice(
+      start,
+      start + pageSize,
+    );
+  }, [
+    filteredData,
+    currentPage,
+    pageSize,
+  ]);
+
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    search,
+    pageSize,
+    appliedTanggalAwal,
+    appliedTanggalAkhir,
+    appliedLokasi,
+  ]);
+
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(
+        totalPages,
+      );
+    }
+  }, [
+    currentPage,
+    totalPages,
+  ]);
+
+
+  const handleFilter = () => {
+    if (
+      tanggalAwal >
+      tanggalAkhir
+    ) {
+      window.alert(
+        "Tanggal awal tidak boleh melebihi tanggal akhir.",
+      );
+
+      return;
+    }
+
+    setAppliedTanggalAwal(
+      tanggalAwal,
+    );
+
+    setAppliedTanggalAkhir(
+      tanggalAkhir,
+    );
+
+    setAppliedLokasi(
+      lokasi,
+    );
+  };
+
+
+  const getCategoryTotal = (
+    key: CategoryKey,
+  ) => {
+    return filteredData.reduce(
+      (total, item) => ({
+        qty:
+          total.qty +
+          item[key].qty,
+
+        transaksi:
+          total.transaksi +
+          item[key].transaksi,
+      }),
+      {
+        qty: 0,
+        transaksi: 0,
+      },
+    );
+  };
+
+
+  const grandTotalQty =
+    categories.reduce(
+      (grandTotal, category) =>
+        grandTotal +
+        getCategoryTotal(
+          category.key,
+        ).qty,
+      0,
+    );
+
+
+  const grandTotalPendapatan =
+    categories.reduce(
+      (grandTotal, category) =>
+        grandTotal +
+        getCategoryTotal(
+          category.key,
+        ).transaksi,
+      0,
+    );
+
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+
+  const handleExport = () => {
+    const headers = [
+      "No",
+      "Tanggal",
+      "Lokasi",
+
+      ...categories.flatMap(
+        (category) => [
+          `${category.label} Qty`,
+          `${category.label} Transaksi`,
+        ],
+      ),
+
+      "Total Qty",
+      "Total Pendapatan",
+    ];
+
+
+    const rows =
+      filteredData.map(
+        (item, index) => {
+          const totalQty =
+            categories.reduce(
+              (total, category) =>
+                total +
+                item[category.key].qty,
+              0,
+            );
+
+          const totalPendapatan =
+            categories.reduce(
+              (total, category) =>
+                total +
+                item[category.key]
+                  .transaksi,
+              0,
+            );
+
+
+          return [
+            index + 1,
+            item.tanggal,
+            item.lokasi,
+
+            ...categories.flatMap(
+              (category) => [
+                item[category.key]
+                  .qty,
+
+                item[category.key]
+                  .transaksi,
+              ],
+            ),
+
+            totalQty,
+            totalPendapatan,
+          ];
+        },
+      );
+
+
+    const csv = [
+      headers,
+      ...rows,
+    ]
+      .map((row) =>
+        row
+          .map(
+            (value) =>
+              `"${String(
+                value,
+              ).replace(
+                /"/g,
+                '""',
+              )}"`,
+          )
+          .join(","),
+      )
+      .join("\n");
+
+
+    const blob =
+      new Blob(
+        [`\uFEFF${csv}`],
+        {
+          type: "text/csv;charset=utf-8;",
+        },
+      );
+
+
+    const url =
+      URL.createObjectURL(
+        blob,
+      );
+
+
+    const link =
+      document.createElement(
+        "a",
+      );
+
+    link.href = url;
+
+    link.download =
+      "rekap-kendaraan.csv";
+
+
+    document.body.appendChild(
+      link,
+    );
+
+    link.click();
+
+    document.body.removeChild(
+      link,
+    );
+
+    URL.revokeObjectURL(
+      url,
+    );
+  };
+
+
+  const startNumber =
+    (currentPage - 1) *
+    pageSize;
+
+
+  return (
+    <div className="min-h-screen bg-[#F7F8FA]">
+      <Sidebar />
+      <Navbar />
+
+
+      <main className="ml-64 p-8">
+
+        {/* BREADCRUMB */}
+
+        <p className="text-sm text-[#98A2B3]">
+          Laporan › Rekap Kendaraan
+        </p>
+
+
+        <h1 className="mt-2 text-2xl font-bold text-[#101828]">
+          Rekap Kendaraan
+        </h1>
+
+
+
+        {/* =========================
+            FILTER
+        ========================= */}
+
+        <section
+          className="
+            mt-6
+            flex
+            flex-wrap
+            items-end
+            gap-4
+            rounded-2xl
+            border
+            border-[#EAECF0]
+            bg-white
+            p-5
+          "
+        >
+
+          <div>
+            <label className="mb-2 block text-xs font-medium text-[#667085]">
+              Mulai Tanggal
+            </label>
+
+            <input
+              type="date"
+              value={
+                tanggalAwal
+              }
+              onChange={(event) =>
+                setTanggalAwal(
+                  event.target.value,
+                )
+              }
+              className="
+                rounded-lg
+                border
+                border-[#D0D5DD]
+                px-3
+                py-2.5
+                text-sm
+                outline-none
+                focus:border-[#0EA5E9]
+              "
+            />
+          </div>
+
+
+          <div>
+            <label className="mb-2 block text-xs font-medium text-[#667085]">
+              Sampai Tanggal
+            </label>
+
+            <input
+              type="date"
+              value={
+                tanggalAkhir
+              }
+              onChange={(event) =>
+                setTanggalAkhir(
+                  event.target.value,
+                )
+              }
+              className="
+                rounded-lg
+                border
+                border-[#D0D5DD]
+                px-3
+                py-2.5
+                text-sm
+                outline-none
+                focus:border-[#0EA5E9]
+              "
+            />
+          </div>
+
+
+          <div>
+            <label className="mb-2 block text-xs font-medium text-[#667085]">
+              Lokasi Parkir
+            </label>
+
+            <select
+              value={lokasi}
+              onChange={(event) =>
+                setLokasi(
+                  event.target.value,
+                )
+              }
+              className="
+                min-w-[190px]
+                rounded-lg
+                border
+                border-[#D0D5DD]
+                bg-white
+                px-3
+                py-2.5
+                text-sm
+                outline-none
+                focus:border-[#0EA5E9]
+              "
+            >
+              <option value="Semua Lokasi">
+                Semua Lokasi
+              </option>
+
+              <option value="PPS Jakarta">
+                PPS Jakarta
+              </option>
+            </select>
+          </div>
+
+
+          <button
+            type="button"
+            onClick={
+              handleFilter
+            }
+            className="
+              rounded-lg
+              bg-[#0EA5E9]
+              px-5
+              py-2.5
+              text-sm
+              font-medium
+              text-white
+              hover:bg-[#0284C7]
+            "
+          >
+            Tampil Data
+          </button>
+
+
+          <button
+            type="button"
+            onClick={
+              handlePrint
+            }
+            className="
+              flex
+              items-center
+              gap-2
+              rounded-lg
+              border
+              border-[#D0D5DD]
+              bg-white
+              px-4
+              py-2.5
+              text-sm
+              text-[#344054]
+              hover:bg-[#F9FAFB]
+            "
+          >
+            <Printer size={16} />
+            Cetak Data
+          </button>
+
+
+          <button
+            type="button"
+            onClick={
+              handleExport
+            }
+            className="
+              flex
+              items-center
+              gap-2
+              rounded-lg
+              border
+              border-[#D0D5DD]
+              bg-white
+              px-4
+              py-2.5
+              text-sm
+              text-[#344054]
+              hover:bg-[#F9FAFB]
+            "
+          >
+            <Download size={16} />
+            Export Excel
+          </button>
+
+        </section>
+
+
+
+        {/* =========================
+            SUMMARY
+        ========================= */}
+
+        <div
+          className="
+            mt-5
+            grid
+            grid-cols-2
+            gap-4
+          "
+        >
+
+          <div
+            className="
+              rounded-xl
+              border
+              border-[#EAECF0]
+              bg-white
+              p-4
+            "
+          >
+            <p className="text-xs text-[#667085]">
+              Total Kendaraan
+            </p>
+
+            <p className="mt-1 text-xl font-bold text-[#101828]">
+              {grandTotalQty.toLocaleString(
+                "id-ID",
+              )}
+            </p>
+          </div>
+
+
+          <div
+            className="
+              rounded-xl
+              border
+              border-[#EAECF0]
+              bg-white
+              p-4
+            "
+          >
+            <p className="text-xs text-[#667085]">
+              Total Pendapatan
+            </p>
+
+            <p className="mt-1 text-xl font-bold text-[#0EA5E9]">
+              {formatRupiah(
+                grandTotalPendapatan,
+              )}
+            </p>
+          </div>
+
+        </div>
+
+
+
+        {/* =========================
+            TABLE CARD
+        ========================= */}
+
+        <section
+          className="
+            mt-5
+            overflow-hidden
+            rounded-2xl
+            border
+            border-[#EAECF0]
+            bg-white
+          "
+        >
+
+          {/* HEADER */}
+
+          <div
+            className="
+              flex
+              items-center
+              justify-between
+              border-b
+              border-[#EAECF0]
+              px-5
+              py-5
+            "
+          >
+            <div>
+              <h2 className="font-semibold text-[#101828]">
+                Rekap Kendaraan Harian
+              </h2>
+
+              <p className="mt-1 text-xs text-[#98A2B3]">
+                {formatTanggal(
+                  appliedTanggalAwal,
+                )}
+                {" – "}
+                {formatTanggal(
+                  appliedTanggalAkhir,
+                )}
+                {" · "}
+                {appliedLokasi}
+              </p>
+            </div>
+
+
+            <div className="flex gap-2">
+
+              <button
+                type="button"
+                onClick={
+                  handlePrint
+                }
+                className="
+                  flex
+                  items-center
+                  gap-2
+                  rounded-lg
+                  border
+                  border-[#D0D5DD]
+                  px-4
+                  py-2
+                  text-sm
+                  text-[#344054]
+                "
+              >
+                <Printer
+                  size={16}
+                />
+                Cetak
+              </button>
+
+
+              <button
+                type="button"
+                onClick={
+                  handleExport
+                }
+                className="
+                  flex
+                  items-center
+                  gap-2
+                  rounded-lg
+                  border
+                  border-[#D0D5DD]
+                  px-4
+                  py-2
+                  text-sm
+                  text-[#344054]
+                "
+              >
+                <Download
+                  size={16}
+                />
+                Excel
+              </button>
+
+            </div>
+          </div>
+
+
+
+          {/* SEARCH */}
+
+          <div
+            className="
+              flex
+              items-center
+              justify-between
+              gap-4
+              px-5
+              py-4
+            "
+          >
+            <div className="flex items-center gap-3">
+
+              <select
+                value={
+                  pageSize
+                }
+                onChange={(
+                  event,
+                ) =>
+                  setPageSize(
+                    Number(
+                      event.target
+                        .value,
+                    ),
+                  )
+                }
+                className="
+                  rounded-lg
+                  border
+                  border-[#D0D5DD]
+                  bg-white
+                  px-3
+                  py-2
+                  text-sm
+                "
+              >
+                <option value={10}>
+                  10
+                </option>
+
+                <option value={25}>
+                  25
+                </option>
+
+                <option value={50}>
+                  50
+                </option>
+              </select>
+
+
+              <span className="text-sm text-[#667085]">
+                data per halaman
+              </span>
+
+            </div>
+
+
+            <div className="flex items-center gap-4">
+
+              <div className="relative w-52">
+
+                <Search
+                  size={16}
+                  className="
+                    absolute
+                    left-3
+                    top-1/2
+                    -translate-y-1/2
+                    text-[#98A2B3]
+                  "
+                />
+
+
+                <input
+                  value={
+                    search
+                  }
+                  onChange={(
+                    event,
+                  ) =>
+                    setSearch(
+                      event.target
+                        .value,
+                    )
+                  }
+                  placeholder="Cari data..."
+                  className="
+                    w-full
+                    rounded-lg
+                    border
+                    border-[#D0D5DD]
+                    py-2
+                    pl-9
+                    pr-3
+                    text-sm
+                    outline-none
+                    focus:border-[#0EA5E9]
+                  "
+                />
+
+              </div>
+
+
+              <span className="text-sm text-[#98A2B3]">
+                {filteredData.length} data
+              </span>
+
+            </div>
+          </div>
+
+
+
+          {/* =========================
+              TABLE
+          ========================= */}
+
+          <div className="overflow-x-auto">
+
+            <table className="w-full min-w-[2800px]">
+
+              <thead>
+
+                {/* HEADER GROUP */}
+
+                <tr className="bg-[#F9FAFB]">
+
+                  <th
+                    rowSpan={2}
+                    className="
+                      px-4
+                      py-4
+                      text-left
+                      text-xs
+                      font-medium
+                      text-[#667085]
+                    "
+                  >
+                    No
+                  </th>
+
+
+                  <th
+                    rowSpan={2}
+                    className="
+                      min-w-[140px]
+                      px-4
+                      py-4
+                      text-left
+                      text-xs
+                      font-medium
+                      text-[#667085]
+                    "
+                  >
+                    Tanggal
+                  </th>
+
+
+                  {categories.map(
+                    (category) => (
+
+                      <th
+                        key={
+                          category.key
+                        }
+                        colSpan={2}
+                        className="
+                          border-l
+                          border-[#EAECF0]
+                          px-4
+                          py-3
+                          text-center
+                          text-xs
+                          font-semibold
+                          text-[#344054]
+                        "
+                      >
+                        {
+                          category.label
+                        }
+                      </th>
+
+                    ),
+                  )}
+
+
+                  <th
+                    colSpan={2}
+                    className="
+                      border-l
+                      border-[#EAECF0]
+                      px-4
+                      py-3
+                      text-center
+                      text-xs
+                      font-semibold
+                      text-[#344054]
+                    "
+                  >
+                    Total
+                  </th>
+
+                </tr>
+
+
+                {/* SUB HEADER */}
+
+                <tr className="bg-[#F9FAFB]">
+
+                  {categories.flatMap(
+                    (category) => [
+
+                      <th
+                        key={`${category.key}-qty`}
+                        className="
+                          border-l
+                          border-[#EAECF0]
+                          px-4
+                          py-3
+                          text-center
+                          text-[11px]
+                          font-medium
+                          text-[#667085]
+                        "
+                      >
+                        Qty
+                      </th>,
+
+                      <th
+                        key={`${category.key}-rp`}
+                        className="
+                          min-w-[135px]
+                          px-4
+                          py-3
+                          text-right
+                          text-[11px]
+                          font-medium
+                          text-[#667085]
+                        "
+                      >
+                        Pendapatan
+                      </th>,
+
+                    ],
+                  )}
+
+
+                  <th
+                    className="
+                      border-l
+                      border-[#EAECF0]
+                      px-4
+                      py-3
+                      text-center
+                      text-[11px]
+                      font-medium
+                      text-[#667085]
+                    "
+                  >
+                    Qty
+                  </th>
+
+
+                  <th
+                    className="
+                      min-w-[150px]
+                      px-4
+                      py-3
+                      text-right
+                      text-[11px]
+                      font-medium
+                      text-[#667085]
+                    "
+                  >
+                    Pendapatan
+                  </th>
+
+                </tr>
+
+              </thead>
+
+
+
+              <tbody>
+
+                {paginatedData.length >
+                0 ? (
+
+                  paginatedData.map(
+                    (item, index) => {
+
+                      const totalQty =
+                        categories.reduce(
+                          (
+                            total,
+                            category,
+                          ) =>
+                            total +
+                            item[
+                              category
+                                .key
+                            ].qty,
+                          0,
+                        );
+
+
+                      const totalIncome =
+                        categories.reduce(
+                          (
+                            total,
+                            category,
+                          ) =>
+                            total +
+                            item[
+                              category
+                                .key
+                            ].transaksi,
+                          0,
+                        );
+
+
+                      return (
+
+                        <tr
+                          key={
+                            item.id
+                          }
+                          className="
+                            border-b
+                            border-[#F2F4F7]
+                            hover:bg-[#F9FAFB]
+                          "
+                        >
+
+                          <td className="px-4 py-4 text-sm text-[#98A2B3]">
+                            {startNumber +
+                              index +
+                              1}
+                          </td>
+
+
+                          <td className="whitespace-nowrap px-4 py-4 text-sm text-[#344054]">
+                            {formatTanggal(
+                              item.tanggal,
+                            )}
+                          </td>
+
+
+                          {categories.flatMap(
+                            (
+                              category,
+                            ) => [
+
+                              <td
+                                key={`${item.id}-${category.key}-qty`}
+                                className="
+                                  border-l
+                                  border-[#F2F4F7]
+                                  px-4
+                                  py-4
+                                  text-center
+                                  text-sm
+                                  text-[#344054]
+                                "
+                              >
+                                {
+                                  item[
+                                    category
+                                      .key
+                                  ].qty
+                                }
+                              </td>,
+
+                              <td
+                                key={`${item.id}-${category.key}-rp`}
+                                className="
+                                  whitespace-nowrap
+                                  px-4
+                                  py-4
+                                  text-right
+                                  text-sm
+                                  text-[#344054]
+                                "
+                              >
+                                {formatRupiah(
+                                  item[
+                                    category
+                                      .key
+                                  ]
+                                    .transaksi,
+                                )}
+                              </td>,
+
+                            ],
+                          )}
+
+
+                          <td
+                            className="
+                              border-l
+                              border-[#F2F4F7]
+                              px-4
+                              py-4
+                              text-center
+                              text-sm
+                              font-semibold
+                              text-[#101828]
+                            "
+                          >
+                            {
+                              totalQty
+                            }
+                          </td>
+
+
+                          <td
+                            className="
+                              whitespace-nowrap
+                              px-4
+                              py-4
+                              text-right
+                              text-sm
+                              font-bold
+                              text-[#0EA5E9]
+                            "
+                          >
+                            {formatRupiah(
+                              totalIncome,
+                            )}
+                          </td>
+
+                        </tr>
+
+                      );
+
+                    },
+                  )
+
+                ) : (
+
+                  <tr>
+
+                    <td
+                      colSpan={
+                        24
+                      }
+                      className="
+                        px-4
+                        py-16
+                        text-center
+                        text-sm
+                        text-[#98A2B3]
+                      "
+                    >
+                      Tidak ada data rekap kendaraan.
+                    </td>
+
+                  </tr>
+
+                )}
+
+              </tbody>
+
+
+
+              {/* =====================
+                  TOTAL FOOTER
+              ===================== */}
+
+              {filteredData.length >
+                0 && (
+
+                <tfoot className="bg-[#F9FAFB]">
+
+                  <tr>
+
+                    <td
+                      colSpan={2}
+                      className="
+                        px-4
+                        py-4
+                        text-sm
+                        font-bold
+                        text-[#101828]
+                      "
+                    >
+                      TOTAL
+                    </td>
+
+
+                    {categories.flatMap(
+                      (
+                        category,
+                      ) => {
+
+                        const total =
+                          getCategoryTotal(
+                            category.key,
+                          );
+
+
+                        return [
+
+                          <td
+                            key={`${category.key}-total-qty`}
+                            className="
+                              border-l
+                              border-[#EAECF0]
+                              px-4
+                              py-4
+                              text-center
+                              text-sm
+                              font-semibold
+                            "
+                          >
+                            {
+                              total.qty
+                            }
+                          </td>,
+
+                          <td
+                            key={`${category.key}-total-rp`}
+                            className="
+                              whitespace-nowrap
+                              px-4
+                              py-4
+                              text-right
+                              text-sm
+                              font-semibold
+                            "
+                          >
+                            {formatRupiah(
+                              total.transaksi,
+                            )}
+                          </td>,
+
+                        ];
+
+                      },
+                    )}
+
+
+                    <td
+                      className="
+                        border-l
+                        border-[#EAECF0]
+                        px-4
+                        py-4
+                        text-center
+                        text-sm
+                        font-bold
+                        text-[#101828]
+                      "
+                    >
+                      {
+                        grandTotalQty
+                      }
+                    </td>
+
+
+                    <td
+                      className="
+                        whitespace-nowrap
+                        px-4
+                        py-4
+                        text-right
+                        text-sm
+                        font-bold
+                        text-[#0EA5E9]
+                      "
+                    >
+                      {formatRupiah(
+                        grandTotalPendapatan,
+                      )}
+                    </td>
+
+                  </tr>
+
+                </tfoot>
+
+              )}
+
+            </table>
+
+          </div>
+
+
+
+          {/* =========================
+              PAGINATION
+          ========================= */}
+
+          <div
+            className="
+              flex
+              items-center
+              justify-between
+              border-t
+              border-[#EAECF0]
+              px-5
+              py-4
+            "
+          >
+
+            <p className="text-sm text-[#98A2B3]">
+              Halaman {currentPage} dari{" "}
+              {totalPages}
+            </p>
+
+
+            <div className="flex gap-2">
+
+              <button
+                type="button"
+                disabled={
+                  currentPage === 1
+                }
+                onClick={() =>
+                  setCurrentPage(
+                    (previous) =>
+                      previous - 1,
+                  )
+                }
+                className="
+                  flex
+                  h-9
+                  w-9
+                  items-center
+                  justify-center
+                  rounded-lg
+                  border
+                  border-[#EAECF0]
+                  text-[#98A2B3]
+                  disabled:opacity-40
+                "
+              >
+                <ChevronLeft
+                  size={16}
+                />
+              </button>
+
+
+              <div
+                className="
+                  flex
+                  h-9
+                  min-w-9
+                  items-center
+                  justify-center
+                  rounded-lg
+                  bg-[#0EA5E9]
+                  px-3
+                  text-sm
+                  font-medium
+                  text-white
+                "
+              >
+                {currentPage}
+              </div>
+
+
+              <button
+                type="button"
+                disabled={
+                  currentPage ===
+                  totalPages
+                }
+                onClick={() =>
+                  setCurrentPage(
+                    (previous) =>
+                      previous + 1,
+                  )
+                }
+                className="
+                  flex
+                  h-9
+                  w-9
+                  items-center
+                  justify-center
+                  rounded-lg
+                  border
+                  border-[#EAECF0]
+                  text-[#98A2B3]
+                  disabled:opacity-40
+                "
+              >
+                <ChevronRight
+                  size={16}
+                />
+              </button>
+
+            </div>
+
+          </div>
+
+        </section>
+
+      </main>
+
+    </div>
+  );
+}
