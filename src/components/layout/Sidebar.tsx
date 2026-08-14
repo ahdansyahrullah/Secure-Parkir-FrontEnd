@@ -147,7 +147,7 @@ const reportMenus = [
   },
   {
     name: "Check In & Check Out",
-    path: "/laporan/check-in-out",
+    path: "/laporan/checkin-out",
   },
   {
     name: "Parkir By Lokasi",
